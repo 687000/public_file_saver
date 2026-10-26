@@ -15,6 +15,13 @@ public class PublicFileSaverPlugin: NSObject, FlutterPlugin, UIDocumentPickerDel
 
     public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
         switch call.method {
+        case "save":
+            let args = call.arguments as? [String: Any]
+            if args?["useDialog"] as? Bool == true {
+                saveBytesWithDialog(call: call, result: result)
+            } else {
+                saveBytes(call: call, result: result)
+            }
         case "saveBytes":
             saveBytes(call: call, result: result)
         case "saveBytesWithDialog":

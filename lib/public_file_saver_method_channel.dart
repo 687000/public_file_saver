@@ -11,6 +11,29 @@ class MethodChannelPublicFileSaver extends PublicFileSaverPlatform {
   final methodChannel = const MethodChannel('public_file_saver');
 
   @override
+  Future<PublicSavedFile?> save({
+    required Uint8List bytes,
+    required String fileName,
+    String mimeType = 'application/octet-stream',
+    String? subDir,
+    bool useDialog = false,
+    List<String>? fileSuffixChoices,
+  }) async {
+    final result = await methodChannel.invokeMethod<Map<dynamic, dynamic>>(
+      'save',
+      {
+        'bytes': bytes,
+        'fileName': fileName,
+        'mimeType': mimeType,
+        'subDir': subDir,
+        'useDialog': useDialog,
+        'fileSuffixChoices': fileSuffixChoices,
+      },
+    );
+    return result == null ? null : PublicSavedFile.fromMap(result);
+  }
+
+  @override
   Future<PublicSavedFile?> saveBytes({
     required Uint8List bytes,
     required String fileName,

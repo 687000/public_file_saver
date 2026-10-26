@@ -1,9 +1,6 @@
-// ignore_for_file: deprecated_member_use, invalid_runtime_check_with_js_interop_types
+// ignore_for_file: invalid_runtime_check_with_js_interop_types
 
 import 'dart:async';
-
-// ignore: avoid_web_libraries_in_flutter
-import 'dart:html' as html;
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 import 'dart:typed_data';
@@ -105,10 +102,10 @@ class PublicFileSaverWeb extends PublicFileSaverPlatform {
         const <JSAny?>[],
       );
       final writable = await (writablePromise as JSPromise<JSObject>).toDart;
-      final blob = html.Blob(<dynamic>[resolved.bytes], resolved.mimeType);
+      final blob = _createBlob(resolved.bytes, resolved.mimeType);
       final writePromise = writable.callMethodVarArgs<JSAny?>(
         'write'.toJS,
-        <JSAny?>[blob as JSAny],
+        <JSAny?>[blob],
       );
       await (writePromise as JSPromise<JSAny?>).toDart;
       final closePromise = writable.callMethodVarArgs<JSAny?>(
@@ -147,18 +144,55 @@ class PublicFileSaverWeb extends PublicFileSaverPlatform {
   }
 
   void _triggerDownload(Uint8List bytes, String fileName, String mimeType) {
-    final blob = html.Blob(<dynamic>[bytes], mimeType);
-    final url = html.Url.createObjectUrlFromBlob(blob);
-    final anchor = html.AnchorElement(href: url)
-      ..download = fileName
-      ..style.display = 'none';
-    html.document.body?.append(anchor);
+    final url = _createObjectUrl(_createBlob(bytes, mimeType));
+    final anchor = _document.createElement('a')
+      ..setAttribute('href', url)
+      ..setAttribute('download', fileName)
+      ..setAttribute('style', 'display: none');
+    _document.body?.append(anchor);
     anchor.click();
     anchor.remove();
     // Deliberately delay revocation: revoking synchronously right after
     // click() can abort the download in some browsers (notably Safari).
     unawaited(Future<void>.delayed(const Duration(seconds: 30), () {
-      html.Url.revokeObjectUrl(url);
+      _revokeObjectUrl(url);
     }));
   }
+}
+
+// Minimal DOM bindings built on dart:js_interop (instead of dart:html) so the
+// plugin compiles to WebAssembly.
+
+_Blob _createBlob(Uint8List bytes, String mimeType) {
+  return _Blob(<JSAny>[bytes.toJS].toJS, _BlobOptions(type: mimeType));
+}
+
+@JS('Blob')
+extension type _Blob._(JSObject _) implements JSObject {
+  external factory _Blob(JSArray<JSAny> parts, _BlobOptions options);
+}
+
+extension type _BlobOptions._(JSObject _) implements JSObject {
+  external factory _BlobOptions({String type});
+}
+
+@JS('URL.createObjectURL')
+external String _createObjectUrl(_Blob blob);
+
+@JS('URL.revokeObjectURL')
+external void _revokeObjectUrl(String url);
+
+@JS('document')
+external _Document get _document;
+
+extension type _Document._(JSObject _) implements JSObject {
+  external _Element createElement(String tagName);
+  external _Element? get body;
+}
+
+extension type _Element._(JSObject _) implements JSObject {
+  external void setAttribute(String name, String value);
+  external void append(_Element node);
+  external void click();
+  external void remove();
 }

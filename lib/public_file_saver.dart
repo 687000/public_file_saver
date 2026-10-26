@@ -277,7 +277,7 @@ class PublicFileSaver {
     String? subDir,
   }) {
     final sanitizedName = sanitizeFileName(fileName);
-    return PublicFileSaverPlatform.instance.saveBytes(
+    return PublicFileSaverPlatform.instance.save(
       bytes: bytes,
       fileName: sanitizedName,
       mimeType: mimeType,
@@ -306,7 +306,8 @@ class PublicFileSaver {
     List<String>? fileSuffixChoices,
   }) {
     final sanitizedName = sanitizeFileName(fileName);
-    return PublicFileSaverPlatform.instance.saveBytesWithDialog(
+    return PublicFileSaverPlatform.instance.save(
+      useDialog: true,
       bytes: bytes,
       fileName: sanitizedName,
       mimeType: mimeType,

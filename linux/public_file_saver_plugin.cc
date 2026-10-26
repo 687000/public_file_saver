@@ -250,7 +250,22 @@ void MethodCallCb(FlMethodChannel* /*channel*/, FlMethodCall* method_call,
   FlPluginRegistrar* registrar = FL_PLUGIN_REGISTRAR(user_data);
   const gchar* method = fl_method_call_get_name(method_call);
 
-  if (strcmp(method, "saveBytes") == 0) {
+  if (strcmp(method, "save") == 0) {
+    FlValue* args = fl_method_call_get_args(method_call);
+    if (args == nullptr || fl_value_get_type(args) != FL_VALUE_TYPE_MAP) {
+      g_autoptr(FlMethodResponse) response = FL_METHOD_RESPONSE(
+          fl_method_error_response_new("INVALID_ARGUMENTS", "Arguments must be a map", nullptr));
+      fl_method_call_respond(method_call, response, nullptr);
+      return;
+    }
+    FlValue* dialog = fl_value_lookup_string(args, "useDialog");
+    if (dialog != nullptr && fl_value_get_type(dialog) == FL_VALUE_TYPE_BOOL &&
+        fl_value_get_bool(dialog)) {
+      HandleSaveBytesWithDialog(method_call, registrar);
+    } else {
+      HandleSaveBytes(method_call);
+    }
+  } else if (strcmp(method, "saveBytes") == 0) {
     HandleSaveBytes(method_call);
   } else if (strcmp(method, "saveBytesWithDialog") == 0) {
     HandleSaveBytesWithDialog(method_call, registrar);

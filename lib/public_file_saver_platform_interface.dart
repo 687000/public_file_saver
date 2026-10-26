@@ -44,6 +44,28 @@ abstract class PublicFileSaverPlatform extends PlatformInterface {
     _instance = instance;
   }
 
+  /// Unified platform operation after Dart resolves the source into bytes.
+  /// The default preserves compatibility with existing platform subclasses.
+  Future<PublicSavedFile?> save({
+    required Uint8List bytes,
+    required String fileName,
+    String mimeType = 'application/octet-stream',
+    String? subDir,
+    bool useDialog = false,
+    List<String>? fileSuffixChoices,
+  }) =>
+      useDialog
+          ? saveBytesWithDialog(
+              bytes: bytes,
+              fileName: fileName,
+              mimeType: mimeType,
+              fileSuffixChoices: fileSuffixChoices)
+          : saveBytes(
+              bytes: bytes,
+              fileName: fileName,
+              mimeType: mimeType,
+              subDir: subDir);
+
   /// Save bytes to a public visible location without showing a dialog.
   Future<PublicSavedFile?> saveBytes({
     required Uint8List bytes,
@@ -74,7 +96,8 @@ abstract class PublicFileSaverPlatform extends PlatformInterface {
     required String suggestedFileName,
   }) async {
     final resolved = await data;
-    return saveBytesWithDialog(
+    return save(
+      useDialog: true,
       bytes: resolved.bytes,
       fileName: resolved.fileName,
       mimeType: resolved.mimeType,

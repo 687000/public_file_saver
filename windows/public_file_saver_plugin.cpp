@@ -201,6 +201,13 @@ void PublicFileSaverPlugin::HandleMethodCall(
     return;
   }
 
+  bool use_dialog = false;
+  const auto dialog = args->find(flutter::EncodableValue("useDialog"));
+  if (dialog != args->end()) {
+    const auto* value = std::get_if<bool>(&dialog->second);
+    use_dialog = value != nullptr && *value;
+  }
+
   auto get_bytes = [&](std::vector<uint8_t>* out) -> bool {
     auto it = args->find(flutter::EncodableValue("bytes"));
     if (it == args->end()) return false;
@@ -227,7 +234,7 @@ void PublicFileSaverPlugin::HandleMethodCall(
   }
   std::wstring file_name = Utf8ToWide(file_name_utf8);
 
-  if (method == "saveBytes") {
+  if (method == "saveBytes" || (method == "save" && !use_dialog)) {
     std::wstring downloads = GetDownloadsFolder();
     if (downloads.empty()) {
       result->Error("NO_DOWNLOADS",
@@ -256,7 +263,7 @@ void PublicFileSaverPlugin::HandleMethodCall(
     return;
   }
 
-  if (method == "saveBytesWithDialog") {
+  if (method == "saveBytesWithDialog" || (method == "save" && use_dialog)) {
     HWND owner = registrar_->GetView() ? registrar_->GetView()->GetNativeWindow()
                                        : nullptr;
 

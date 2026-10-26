@@ -67,6 +67,13 @@ export default class PublicFileSaverPlugin implements FlutterPlugin, MethodCallH
 
   onMethodCall(call: MethodCall, result: MethodResult): void {
     switch (call.method) {
+      case 'save':
+        if ((call.argument('useDialog') as boolean) === true) {
+          this.saveBytesWithDialog(call, result);
+        } else {
+          this.saveBytes(call, result);
+        }
+        break;
       case 'saveBytes':
         this.saveBytes(call, result);
         break;

@@ -1,4 +1,13 @@
-## Unreleased
+## 1.2.2
+
+### Added
+- Unified native `save` channel for Android, iOS, macOS, Windows, Linux, and OHOS. Direct and dialog modes use the same operation; legacy native channels remain available.
+
+### Changed
+- Web: replaced `dart:html` with `dart:js_interop` bindings so the plugin is compatible with Flutter Web WebAssembly (`--wasm`) builds.
+- Minimum SDK raised to Dart 3.3 / Flutter 3.19, which the Web implementation's `dart:js_interop` usage already required.
+
+## 1.2.1
 
 ### Added
 - Unified save() entry point for bytes, local files, and HTTP(S) URLs, with direct-save or dialog mode.

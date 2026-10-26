@@ -79,6 +79,13 @@ class PublicFileSaverPlugin : FlutterPlugin, MethodCallHandler, ActivityAware,
 
     override fun onMethodCall(call: MethodCall, result: Result) {
         when (call.method) {
+            "save" -> {
+                if (call.argument<Boolean>("useDialog") == true) {
+                    saveBytesWithDialog(call, result)
+                } else {
+                    saveBytes(call, result)
+                }
+            }
             "saveBytes" -> saveBytes(call, result)
             "saveBytesWithDialog" -> saveBytesWithDialog(call, result)
             else -> result.notImplemented()
