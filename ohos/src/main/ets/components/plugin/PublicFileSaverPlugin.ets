@@ -10,6 +10,7 @@ import {
 import { MethodCallHandler, MethodResult } from '@ohos/flutter_ohos/src/main/ets/plugin/common/MethodChannel';
 import { FlutterPluginBinding } from '@ohos/flutter_ohos/src/main/ets/embedding/engine/plugins/FlutterPlugin';
 import { common, UIAbility } from '@kit.AbilityKit';
+import { BusinessError } from '@kit.BasicServicesKit';
 import picker from '@ohos.file.picker';
 import fs from '@ohos.file.fs';
 import fileuri from '@ohos.file.fileuri';
@@ -180,7 +181,20 @@ export default class PublicFileSaverPlugin implements FlutterPlugin, MethodCallH
         opts.fileSuffixChoices = fileSuffixChoices.map((x) => String(x));
       }
 
-      const uris: Array<string> = await documentViewPicker.save(opts);
+      let uris: Array<string>;
+      try {
+        uris = await documentViewPicker.save(opts);
+      } catch (error) {
+        const err: BusinessError = error as BusinessError;
+        const message: string = err.message === undefined ? '' : err.message.toLowerCase();
+        // Only picker errors with the legacy code/message pair mean cancellation.
+        if (err.code === 13900042 && message.indexOf('cancel') >= 0) {
+          result.success(null);
+          return;
+        }
+        result.error('SAVE_FAILED', String(error), null);
+        return;
+      }
       if (!uris || uris.length === 0) {
         // User cancelled
         result.success(null);
@@ -193,8 +207,11 @@ export default class PublicFileSaverPlugin implements FlutterPlugin, MethodCallH
 
       // Write bytes to the selected file
       const dstFile = fs.openSync(fileUriStr, fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC);
-      fs.writeSync(dstFile.fd, bytes.buffer);
-      fs.closeSync(dstFile);
+      try {
+        fs.writeSync(dstFile.fd, bytes.buffer);
+      } finally {
+        fs.closeSync(dstFile);
+      }
 
       const response: Record<string, string | null> = {
         'fileName': savedFileName,
