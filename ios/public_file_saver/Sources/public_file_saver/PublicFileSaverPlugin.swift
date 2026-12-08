@@ -64,7 +64,7 @@ public class PublicFileSaverPlugin: NSObject, FlutterPlugin, UIDocumentPickerDel
                                                            attributes: nil)
                 }
 
-                let fileURL = getUniqueFileURL(directory: targetDir, fileName: fileName)
+                let fileURL = self.getUniqueFileURL(directory: targetDir, fileName: fileName)
                 try bytes.data.write(to: fileURL, options: .atomic)
 
                 let response: [String: Any?] = [
@@ -122,7 +122,14 @@ public class PublicFileSaverPlugin: NSObject, FlutterPlugin, UIDocumentPickerDel
     }
 
     private func presentDocumentPicker(tempURL: URL) {
-        guard let rootVC = UIApplication.shared.delegate?.window??.rootViewController else {
+        // XUSHANG PATCH: UIScene lifecycle — delegate.window is nil on iOS 13+,
+        // resolve the key window through connectedScenes first.
+        let keyWindowRoot = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap { $0.windows }
+            .first { $0.isKeyWindow }?
+            .rootViewController
+        guard let rootVC = keyWindowRoot ?? UIApplication.shared.delegate?.window??.rootViewController else {
             pendingResult?(FlutterError(code: "NO_VIEW_CONTROLLER",
                                         message: "Cannot find root view controller",
                                         details: nil))
